@@ -7,4 +7,7 @@
 - 301 redirects for moved shop URLs (first: /naturdeko/kokosnuss-deko/palmenblaetter-deko → /naturdeko/palmenblaetter-deko)
 
 ## v1.0.0 (2026-10-31)
-- Erste Version: Route /llms.txt
+- Erste Version: Route /llms.txt## v1.3.3 (2026-12-08)
+- 301: /produkte/deko-moos/islandmoos and /islandmoos → /naturdeko/naturdekorationen/dekomoos-islandmoos/islandmoos
+
+

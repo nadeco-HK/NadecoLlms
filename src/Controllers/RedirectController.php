@@ -18,6 +18,8 @@ class RedirectController extends Controller
     const MAP = [
         '/naturdeko/kokosnuss-deko/palmenblaetter-deko' => '/naturdeko/palmenblaetter-deko',
         '/zapfen-basteln-1-kg-150-stueck/a-2461' => '/kiefernzapfen-klein-3-5-cm-1-kg/a-2461',
+        '/produkte/deko-moos/islandmoos' => '/naturdeko/naturdekorationen/dekomoos-islandmoos/islandmoos',
+        '/islandmoos' => '/naturdeko/naturdekorationen/dekomoos-islandmoos/islandmoos',
     ];
 
     public function redirect(Request $request, Response $response)

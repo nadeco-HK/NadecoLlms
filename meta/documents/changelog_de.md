@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.3 (2026-12-08)
+- 301: /produkte/deko-moos/islandmoos und /islandmoos → /naturdeko/naturdekorationen/dekomoos-islandmoos/islandmoos
+
 ## v1.3.2 (2026-11-12)
 
 - Kategorie-Folgeseiten (page=2 ff.): Title und Meta-Description erhalten „Seite N“.
