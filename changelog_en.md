@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.5 (2026-12-09)
+- Fix: host for absolute og:image URLs is taken from the page canonical (getHost() was not available on the Plenty request).
+
 ## v1.3.4 (2026-12-09)
 - SEO: relative og:image/twitter:image URLs (e.g. category images /documents/category/...) are output as absolute URLs so Google uses the page image.
 

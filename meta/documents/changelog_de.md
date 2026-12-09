@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.5 (2026-12-09)
+- Fix: Host für absolute og:image-Adressen wird aus dem Canonical der Seite gelesen (getHost() war im Plenty-Request nicht verfügbar).
+
 ## v1.3.4 (2026-12-09)
 - SEO: Relative og:image/twitter:image-Adressen (z. B. Kategoriebilder /documents/category/...) werden absolut ausgegeben, damit Google das Seitenbild übernimmt.
 

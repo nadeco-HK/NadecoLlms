@@ -126,11 +126,12 @@ class SeoParamMiddleware extends Middleware
         if (!preg_match_all($pattern, $html, $matches, PREG_SET_ORDER)) {
             return $html;
         }
-        $host = (string) $request->getHost();
-        if ($host === '') {
-            $host = 'www.nadeco.de';
+        // Host aus dem Canonical der Seite (Plenty-Request bietet keine verlässliche Host-Abfrage)
+        $base = 'https://www.nadeco.de';
+        $c = [];
+        if (preg_match('/<link\b[^>]*\brel=["\']canonical["\'][^>]*\bhref=["\'](https?:\/\/[^\/"\']+)/i', $html, $c)) {
+            $base = $c[1];
         }
-        $base = 'https://' . $host;
         foreach ($matches as $m) {
             $html = str_replace($m[0], $m[1] . $base . $m[2] . $m[3], $html);
         }
