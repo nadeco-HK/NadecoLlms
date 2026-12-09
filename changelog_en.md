@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.4 (2026-12-09)
+- SEO: relative og:image/twitter:image URLs (e.g. category images /documents/category/...) are output as absolute URLs so Google uses the page image.
+
 ## v1.2.0 (2026-11-09)
 - SEO: tracking parameters (ReferrerID, gclid, utm_* etc.) no longer change robots, canonical, hreflang or og:url. Fixes noindex on clean URLs caused by the shop cache.
 

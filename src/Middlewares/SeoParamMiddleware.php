@@ -48,12 +48,6 @@ class SeoParamMiddleware extends Middleware
     public function after(Request $request, Response $response): Response
     {
         try {
-            $uri = (string) $request->getRequestUri();
-            $query = (string) parse_url($uri, PHP_URL_QUERY);
-            if ($query === '') {
-                return $response;
-            }
-
             $type = (string) $response->headers->get('Content-Type');
             if ($type !== '' && stripos($type, 'text/html') === false) {
                 return $response;
@@ -61,6 +55,19 @@ class SeoParamMiddleware extends Middleware
 
             $content = $response->getContent();
             if (!is_string($content) || stripos($content, '<head') === false) {
+                return $response;
+            }
+
+            // 0. Relative og:image/twitter:image absolut machen (Google ignoriert relative Bildadressen)
+            $fixed = self::absoluteImageMeta($content, $request);
+            if ($fixed !== $content) {
+                $response->setContent($fixed);
+                $content = $fixed;
+            }
+
+            $uri = (string) $request->getRequestUri();
+            $query = (string) parse_url($uri, PHP_URL_QUERY);
+            if ($query === '') {
                 return $response;
             }
 
@@ -109,6 +116,25 @@ class SeoParamMiddleware extends Middleware
         }
 
         return $response;
+    }
+
+    /** Macht relative Adressen in og:image, og:image:url und twitter:image absolut. */
+    private static function absoluteImageMeta(string $html, Request $request): string
+    {
+        $pattern = '/(<meta\b[^>]*\b(?:property|name)=["\'](?:og:image(?::url)?|twitter:image)["\'][^>]*\bcontent=["\'])(\/(?!\/)[^"\']*)(["\'])/i';
+        $matches = [];
+        if (!preg_match_all($pattern, $html, $matches, PREG_SET_ORDER)) {
+            return $html;
+        }
+        $host = (string) $request->getHost();
+        if ($host === '') {
+            $host = 'www.nadeco.de';
+        }
+        $base = 'https://' . $host;
+        foreach ($matches as $m) {
+            $html = str_replace($m[0], $m[1] . $base . $m[2] . $m[3], $html);
+        }
+        return $html;
     }
 
     /** Seitenzahl aus page=N (0, wenn nicht vorhanden). */

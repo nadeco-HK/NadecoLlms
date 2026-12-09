@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.4 (2026-12-09)
+- SEO: Relative og:image/twitter:image-Adressen (z. B. Kategoriebilder /documents/category/...) werden absolut ausgegeben, damit Google das Seitenbild übernimmt.
+
 ## v1.3.3 (2026-12-08)
 - 301: /produkte/deko-moos/islandmoos und /islandmoos → /naturdeko/naturdekorationen/dekomoos-islandmoos/islandmoos
 
