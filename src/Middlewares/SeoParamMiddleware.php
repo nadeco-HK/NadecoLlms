@@ -241,11 +241,8 @@ class SeoParamMiddleware extends Middleware
                 if (isset($row['stockLimitation']) && (int) $row['stockLimitation'] === 0) {
                     return true;
                 }
-                foreach ((array) ($row['stock'] ?? []) as $s) {
-                    $s = (array) $s;
-                    if ((float) ($s['netStock'] ?? 0) > 0) {
-                        return true;
-                    }
+                if (self::hasPositiveNetStock($row['stock'] ?? [], 0)) {
+                    return true;
                 }
             }
             return false;
@@ -253,6 +250,24 @@ class SeoParamMiddleware extends Middleware
             $debug = 'ex=' . str_replace('--', '-', substr($e->getMessage(), 0, 200));
             return null;
         }
+    }
+
+    /** Sucht in Bestandsdaten (Array, Collection, verschachtelt) nach netStock > 0. */
+    private static function hasPositiveNetStock($data, int $depth): bool
+    {
+        if ($depth > 4 || (!is_array($data) && !is_object($data))) {
+            return false;
+        }
+        $arr = (array) $data;
+        if (isset($arr['netStock'])) {
+            return (float) $arr['netStock'] > 0;
+        }
+        foreach ($arr as $value) {
+            if (self::hasPositiveNetStock($value, $depth + 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Seitenzahl aus page=N (0, wenn nicht vorhanden). */
