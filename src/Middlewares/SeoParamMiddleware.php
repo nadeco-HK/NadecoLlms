@@ -159,7 +159,7 @@ class SeoParamMiddleware extends Middleware
         // Nur Artikelseite ohne gewählte Variante: Canonical endet auf /a-<ItemID>
         $c = [];
         if (!preg_match('/<link\b[^>]*\brel=["\']canonical["\'][^>]*\bhref=["\'][^"\']*\/a-(\d+)["\'\/?#]/i', $html, $c)) {
-            return $html;
+            return str_replace('</head>', '<!-- nadeco-avail nocanon -->' . '</head>', $html);
         }
         $itemId = (int) $c[1];
         if ($itemId <= 0) {
