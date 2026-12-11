@@ -207,14 +207,29 @@ class SeoParamMiddleware extends Middleware
                 return $repo->search();
             });
 
-            $rows = is_object($result) ? $result->getResult() : [];
-            $debug = 'rows=' . count((array) $rows);
+            $raw = is_object($result) ? $result->getResult() : [];
+            // Ergebnis kann eine Collection sein: Varianten-Arrays eine Ebene tiefer einsammeln
+            $rows = [];
+            foreach ((array) $raw as $entry) {
+                $entry = (array) $entry;
+                if (isset($entry['id']) || isset($entry['stock'])) {
+                    $rows[] = $entry;
+                    continue;
+                }
+                foreach ($entry as $sub) {
+                    if (is_array($sub) || is_object($sub)) {
+                        $sub = (array) $sub;
+                        if (isset($sub['id']) || isset($sub['stock'])) {
+                            $rows[] = $sub;
+                        }
+                    }
+                }
+            }
+            $debug = 'rows=' . count($rows);
             $first = true;
-            foreach ((array) $rows as $row) {
-                $row = (array) $row;
+            foreach ($rows as $row) {
                 if ($first) {
                     $first = false;
-                    $debug .= ' keys=' . implode(',', array_slice(array_keys($row), 0, 40));
                     $st = (array) ($row['stock'] ?? []);
                     $debug .= ' stockN=' . count($st);
                     if (count($st) > 0) {
