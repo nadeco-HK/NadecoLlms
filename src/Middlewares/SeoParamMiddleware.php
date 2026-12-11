@@ -159,18 +159,14 @@ class SeoParamMiddleware extends Middleware
         // Nur Artikelseite ohne gewählte Variante: Canonical endet auf /a-<ItemID>
         $c = [];
         if (!preg_match('/<link\b[^>]*\brel=["\']canonical["\'][^>]*\bhref=["\'][^"\']*\/a-(\d+)["\'\/?#]/i', $html, $c)) {
-            return str_replace('</head>', '<!-- nadeco-avail nocanon -->' . '</head>', $html);
+            return $html;
         }
         $itemId = (int) $c[1];
         if ($itemId <= 0) {
             return $html;
         }
 
-        $debug = '';
-        $inStock = self::itemHasStock($itemId, $debug);
-        $marker = '<!-- nadeco-avail ' . $itemId . ':' . ($inStock === null ? 'error' : ($inStock ? 'instock' : 'none')) . ' ' . $debug . ' -->';
-        $html = str_replace('</head>', $marker . '</head>', $html);
-        if ($inStock !== true) {
+        if (self::itemHasStock($itemId) !== true) {
             return $html;
         }
 
@@ -193,7 +189,7 @@ class SeoParamMiddleware extends Middleware
     }
 
     /** true = eine aktive Variante hat Bestand, false = keine, null = Abfrage fehlgeschlagen */
-    private static function itemHasStock(int $itemId, string &$debug)
+    private static function itemHasStock(int $itemId)
     {
         try {
             /** @var \Plenty\Modules\Item\Variation\Contracts\VariationSearchRepositoryContract $repo */
@@ -225,18 +221,7 @@ class SeoParamMiddleware extends Middleware
                     }
                 }
             }
-            $debug = 'rows=' . count($rows);
-            $first = true;
             foreach ($rows as $row) {
-                if ($first) {
-                    $first = false;
-                    $st = (array) ($row['stock'] ?? []);
-                    $debug .= ' stockN=' . count($st);
-                    if (count($st) > 0) {
-                        $one = (array) array_values($st)[0];
-                        $debug .= ' stockKeys=' . implode(',', array_keys($one));
-                    }
-                }
                 // Variante ohne Bestandsbegrenzung ist immer lieferbar
                 if (isset($row['stockLimitation']) && (int) $row['stockLimitation'] === 0) {
                     return true;
@@ -247,7 +232,6 @@ class SeoParamMiddleware extends Middleware
             }
             return false;
         } catch (\Throwable $e) {
-            $debug = 'ex=' . str_replace('--', '-', substr($e->getMessage(), 0, 200));
             return null;
         }
     }
