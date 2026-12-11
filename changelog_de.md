@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.6 (2026-12-11)
+- SEO: Artikelseiten ohne gewählte Variante melden in den Produktdaten (JSON-LD) „InStock“, wenn eine aktive Variante Bestand hat. Vorher wurde der Bestand der Sammel-Hauptvariante gemeldet (Google: „Nicht auf Lager“).
+
 ## v1.3.5 (2026-12-09)
 - Fix: Host für absolute og:image-Adressen wird aus dem Canonical der Seite gelesen (getHost() war im Plenty-Request nicht verfügbar).
 

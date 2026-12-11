@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3.6 (2026-12-11)
+- SEO: item pages without a selected variation report "InStock" in the product data (JSON-LD) when an active variation has stock. Previously the stock of the container main variation was reported (Google: "out of stock").
+
 ## v1.3.5 (2026-12-09)
 - Fix: host for absolute og:image URLs is taken from the page canonical (getHost() was not available on the Plenty request).
 

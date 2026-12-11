@@ -65,6 +65,13 @@ class SeoParamMiddleware extends Middleware
                 $content = $fixed;
             }
 
+            // 0b. Artikel mit Sammel-Hauptvariante: Verfügbarkeit aus den Varianten ableiten
+            $fixed = self::fixItemAvailability($content, $response);
+            if ($fixed !== $content) {
+                $response->setContent($fixed);
+                $content = $fixed;
+            }
+
             $uri = (string) $request->getRequestUri();
             $query = (string) parse_url($uri, PHP_URL_QUERY);
             if ($query === '') {
@@ -136,6 +143,83 @@ class SeoParamMiddleware extends Middleware
             $html = str_replace($m[0], $m[1] . $base . $m[2] . $m[3], $html);
         }
         return $html;
+    }
+
+    /**
+     * Die Produktdaten (JSON-LD) der Artikelseite ohne Variantenauswahl beschreiben die
+     * Hauptvariante. Ist das eine Sammel-Variante ohne Bestand (z. B. "über 30 Farben"),
+     * meldet Google den Artikel als "Nicht auf Lager", obwohl Farben lieferbar sind.
+     * Hat mindestens eine aktive Variante des Artikels Bestand, wird InStock gemeldet.
+     */
+    private static function fixItemAvailability(string $html, Response $response): string
+    {
+        if (stripos($html, 'schema.org/OutOfStock') === false) {
+            return $html;
+        }
+        // Nur Artikelseite ohne gewählte Variante: Canonical endet auf /a-<ItemID>
+        $c = [];
+        if (!preg_match('/<link\b[^>]*\brel=["\']canonical["\'][^>]*\bhref=["\'][^"\']*\/a-(\d+)["\'\/?#]/i', $html, $c)) {
+            return $html;
+        }
+        $itemId = (int) $c[1];
+        if ($itemId <= 0) {
+            return $html;
+        }
+
+        $inStock = self::itemHasStock($itemId);
+        $response->headers->set('X-Nadeco-Avail', $itemId . ':' . ($inStock === null ? 'error' : ($inStock ? 'instock' : 'none')));
+        if ($inStock !== true) {
+            return $html;
+        }
+
+        // Nur innerhalb von JSON-LD-Blöcken ersetzen
+        return (string) preg_replace_callback(
+            '/(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/i',
+            function ($m) {
+                $json = str_replace(
+                    ['https://schema.org/OutOfStock', 'http://schema.org/OutOfStock'],
+                    'https://schema.org/InStock',
+                    $m[2]
+                );
+                return $m[1] . $json . $m[3];
+            },
+            $html
+        );
+    }
+
+    /** true = eine aktive Variante hat Bestand, false = keine, null = Abfrage fehlgeschlagen */
+    private static function itemHasStock(int $itemId)
+    {
+        try {
+            /** @var \Plenty\Modules\Item\Variation\Contracts\VariationSearchRepositoryContract $repo */
+            $repo = pluginApp(\Plenty\Modules\Item\Variation\Contracts\VariationSearchRepositoryContract::class);
+            $repo->setFilters(['itemId' => $itemId, 'isActive' => true]);
+            $repo->setSearchParams(['with' => ['stock' => true], 'itemsPerPage' => 250]);
+
+            /** @var \Plenty\Modules\Authorization\Services\AuthHelper $auth */
+            $auth = pluginApp(\Plenty\Modules\Authorization\Services\AuthHelper::class);
+            $result = $auth->processUnguarded(function () use ($repo) {
+                return $repo->search();
+            });
+
+            $rows = is_object($result) && method_exists($result, 'getResult') ? $result->getResult() : [];
+            foreach ((array) $rows as $row) {
+                $row = is_object($row) && method_exists($row, 'toArray') ? $row->toArray() : (array) $row;
+                // Variante ohne Bestandsbegrenzung ist immer lieferbar
+                if (isset($row['stockLimitation']) && (int) $row['stockLimitation'] === 0) {
+                    return true;
+                }
+                foreach ((array) ($row['stock'] ?? []) as $s) {
+                    $s = (array) $s;
+                    if ((float) ($s['netStock'] ?? 0) > 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** Seitenzahl aus page=N (0, wenn nicht vorhanden). */
