@@ -166,8 +166,10 @@ class SeoParamMiddleware extends Middleware
             return $html;
         }
 
-        $inStock = self::itemHasStock($itemId);
-        $response->headers->set('X-Nadeco-Avail', $itemId . ':' . ($inStock === null ? 'error' : ($inStock ? 'instock' : 'none')));
+        $debug = '';
+        $inStock = self::itemHasStock($itemId, $debug);
+        $marker = '<!-- nadeco-avail ' . $itemId . ':' . ($inStock === null ? 'error' : ($inStock ? 'instock' : 'none')) . ' ' . $debug . ' -->';
+        $html = str_replace('</head>', $marker . '</head>', $html);
         if ($inStock !== true) {
             return $html;
         }
@@ -191,7 +193,7 @@ class SeoParamMiddleware extends Middleware
     }
 
     /** true = eine aktive Variante hat Bestand, false = keine, null = Abfrage fehlgeschlagen */
-    private static function itemHasStock(int $itemId)
+    private static function itemHasStock(int $itemId, string &$debug)
     {
         try {
             /** @var \Plenty\Modules\Item\Variation\Contracts\VariationSearchRepositoryContract $repo */
@@ -206,8 +208,20 @@ class SeoParamMiddleware extends Middleware
             });
 
             $rows = is_object($result) ? $result->getResult() : [];
+            $debug = 'rows=' . count((array) $rows);
+            $first = true;
             foreach ((array) $rows as $row) {
                 $row = (array) $row;
+                if ($first) {
+                    $first = false;
+                    $debug .= ' keys=' . implode(',', array_slice(array_keys($row), 0, 40));
+                    $st = (array) ($row['stock'] ?? []);
+                    $debug .= ' stockN=' . count($st);
+                    if (count($st) > 0) {
+                        $one = (array) array_values($st)[0];
+                        $debug .= ' stockKeys=' . implode(',', array_keys($one));
+                    }
+                }
                 // Variante ohne Bestandsbegrenzung ist immer lieferbar
                 if (isset($row['stockLimitation']) && (int) $row['stockLimitation'] === 0) {
                     return true;
@@ -221,6 +235,7 @@ class SeoParamMiddleware extends Middleware
             }
             return false;
         } catch (\Throwable $e) {
+            $debug = 'ex=' . str_replace('--', '-', substr($e->getMessage(), 0, 200));
             return null;
         }
     }
