@@ -173,18 +173,21 @@ class SeoParamMiddleware extends Middleware
         }
 
         // Nur innerhalb von JSON-LD-Blöcken ersetzen
-        return (string) preg_replace_callback(
-            '/(<script\b[^>]*application\/ld\+json[^>]*>)([\s\S]*?)(<\/script>)/i',
-            function ($m) {
-                $json = str_replace(
-                    ['https://schema.org/OutOfStock', 'http://schema.org/OutOfStock'],
-                    'https://schema.org/InStock',
-                    $m[2]
-                );
-                return $m[1] . $json . $m[3];
-            },
-            $html
-        );
+        $blocks = [];
+        if (!preg_match_all('/<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/i', $html, $blocks)) {
+            return $html;
+        }
+        foreach ($blocks[0] as $block) {
+            $fixed = str_replace(
+                ['https://schema.org/OutOfStock', 'http://schema.org/OutOfStock'],
+                'https://schema.org/InStock',
+                $block
+            );
+            if ($fixed !== $block) {
+                $html = str_replace($block, $fixed, $html);
+            }
+        }
+        return $html;
     }
 
     /** true = eine aktive Variante hat Bestand, false = keine, null = Abfrage fehlgeschlagen */
@@ -202,9 +205,9 @@ class SeoParamMiddleware extends Middleware
                 return $repo->search();
             });
 
-            $rows = is_object($result) && method_exists($result, 'getResult') ? $result->getResult() : [];
+            $rows = is_object($result) ? $result->getResult() : [];
             foreach ((array) $rows as $row) {
-                $row = is_object($row) && method_exists($row, 'toArray') ? $row->toArray() : (array) $row;
+                $row = (array) $row;
                 // Variante ohne Bestandsbegrenzung ist immer lieferbar
                 if (isset($row['stockLimitation']) && (int) $row['stockLimitation'] === 0) {
                     return true;
